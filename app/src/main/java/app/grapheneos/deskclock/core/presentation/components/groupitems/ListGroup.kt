@@ -1,11 +1,9 @@
 package app.grapheneos.deskclock.core.presentation.components.groupitems
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -152,7 +150,9 @@ fun ListGroup(
             GroupTitle(title)
         }
 
-        Column {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             itemData.forEachIndexed { index, item ->
                 GroupItem(
                     index = index,
@@ -161,13 +161,6 @@ fun ListGroup(
                     enabled = item.enabled,
                     content = item.content
                 )
-                if (index < itemData.size - 1) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
-                }
             }
         }
     }

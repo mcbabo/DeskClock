@@ -46,7 +46,7 @@ object Layout {
         count: Int,
         cornerSize: CornerSize,
     ): Shape {
-        val flat = CornerSize(0.dp)
+        val flat = CornerSize(4.dp)
         return when {
             count <= 1 -> RoundedCornerShape(cornerSize)
             index == 0 -> RoundedCornerShape(
