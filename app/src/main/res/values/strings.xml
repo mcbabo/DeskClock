@@ -118,4 +118,21 @@
     <string name="settings_app_version_desc">The current version of this app</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_stopwatch">Stopwatch</string>
+    <string name="pomodoro">Pomodoro</string>
+    <string name="pomodoro_focus">Focus</string>
+    <string name="pomodoro_short_break">Short break</string>
+    <string name="pomodoro_long_break">Long break</string>
+    <string name="pomodoro_duration">Pomodoro settings</string>
+    <string name="pomodoro_focus_phases">Focus phases</string>
+    <string name="pomodoro_long_break_hint">A long break follows every %1$d focus sessions.</string>
+    <string name="pomodoro_cycle_progress">%1$d of %2$d focus sessions</string>
+    <string name="pomodoro_phase_finished">%1$s complete</string>
+    <string name="pomodoro_minutes">%1$d min</string>
+    <string name="start_next_phase">Start %1$s</string>
+    <string name="restart">Restart</string>
+    <string name="skip">Skip</string>
+    <string name="decrease_duration">Decrease %1$s duration</string>
+    <string name="increase_duration">Increase %1$s duration</string>
+    <string name="decrease_focus_phases">Decrease focus phases</string>
+    <string name="increase_focus_phases">Increase focus phases</string>
 </resources>

@@ -47,21 +47,166 @@ class TimerRepository(
         }
     }
 
-    fun start() {
-        _state.update { current ->
-            if (current.isRunning) return@update current
-            val remaining = current.getRemainingTime()
-            if (remaining <= 0 && !current.isFinished) return@update current
+    fun selectMode(mode: TimerMode) {
+        val current = _state.value
+        if (current.mode == mode || current.isStarted || current.isRunning) return
 
-            current.copy(
+        finishJob?.cancel()
+        val duration = if (mode == TimerMode.POMODORO) {
+            current.durationMillis(PomodoroPhase.FOCUS)
+        } else {
+            TimerUtils.parseInputToMillis(current.inputTime)
+        }
+        _state.update {
+            it.copy(
+                mode = mode,
+                totalMillis = duration,
+                remainingTimeAtStart = duration,
+                startTime = null,
+                isStarted = false,
+                isRunning = false,
+                isFinished = false,
+                pomodoroPhase = PomodoroPhase.FOCUS,
+                completedPomodoros = 0,
+                isPomodoroPhaseCounted = false
+            )
+        }
+        context.stopTimerService()
+    }
+
+    fun adjustPomodoroDuration(phase: PomodoroPhase, deltaMinutes: Int) {
+        val current = _state.value
+        if (current.mode != TimerMode.POMODORO || current.isStarted || current.isRunning) return
+
+        _state.update { state ->
+            val oldMinutes = Pomodoro.durationMinutes(
+                phase = phase,
+                focusMinutes = state.focusDurationMinutes,
+                shortBreakMinutes = state.shortBreakDurationMinutes,
+                longBreakMinutes = state.longBreakDurationMinutes
+            )
+            val newMinutes = (oldMinutes + deltaMinutes).coerceIn(
+                Pomodoro.MIN_DURATION_MINUTES,
+                Pomodoro.MAX_DURATION_MINUTES
+            )
+            if (newMinutes == oldMinutes) return@update state
+
+            val updated = when (phase) {
+                PomodoroPhase.FOCUS -> state.copy(focusDurationMinutes = newMinutes)
+                PomodoroPhase.SHORT_BREAK -> state.copy(shortBreakDurationMinutes = newMinutes)
+                PomodoroPhase.LONG_BREAK -> state.copy(longBreakDurationMinutes = newMinutes)
+            }
+            if (phase == state.pomodoroPhase) {
+                val duration = updated.durationMillis(phase)
+                updated.copy(totalMillis = duration, remainingTimeAtStart = duration)
+            } else {
+                updated
+            }
+        }
+    }
+
+    fun adjustFocusPhaseCount(delta: Int) {
+        val current = _state.value
+        if (current.mode != TimerMode.POMODORO || current.isStarted || current.isRunning) return
+
+        _state.update { state ->
+            val newCount = (state.focusSessionsBeforeLongBreak + delta).coerceIn(
+                Pomodoro.MIN_FOCUS_SESSIONS_BEFORE_LONG_BREAK,
+                Pomodoro.MAX_FOCUS_SESSIONS_BEFORE_LONG_BREAK
+            )
+            if (newCount == state.focusSessionsBeforeLongBreak) {
+                state
+            } else {
+                state.copy(focusSessionsBeforeLongBreak = newCount)
+            }
+        }
+    }
+
+    fun start() {
+        val current = _state.value
+        if (current.mode == TimerMode.POMODORO && current.isFinished) {
+            startNextPomodoroPhase()
+            return
+        }
+
+        val now = SystemClock.elapsedRealtime()
+        var didStart = false
+        _state.update { state ->
+            if (state.isRunning) return@update state
+
+            val remaining = state.getRemainingTime(now)
+            val startRemaining = if (remaining <= 0L && state.isFinished &&
+                state.mode == TimerMode.REGULAR
+            ) {
+                state.totalMillis
+            } else {
+                remaining
+            }
+            if (startRemaining <= 0L) return@update state
+
+            didStart = true
+            state.copy(
                 isStarted = true,
                 isRunning = true,
-                startTime = SystemClock.elapsedRealtime(),
-                remainingTimeAtStart = remaining,
-                totalMillis = if (current.totalMillis == 0L) remaining else current.totalMillis,
+                startTime = now,
+                remainingTimeAtStart = startRemaining,
+                totalMillis = if (state.totalMillis == 0L) startRemaining else state.totalMillis,
                 isFinished = false
             )
         }
+        if (!didStart) return
+
+        context.startTimerService()
+        scheduleFinish()
+    }
+
+    private fun startNextPomodoroPhase() {
+        val current = _state.value
+        if (current.mode != TimerMode.POMODORO || !current.isFinished) return
+
+        val nextPhase = Pomodoro.nextPhase(
+            phase = current.pomodoroPhase,
+            completedPomodoros = current.completedPomodoros,
+            focusSessionsBeforeLongBreak = current.focusSessionsBeforeLongBreak
+        )
+        val nextCompleted = Pomodoro.completedCountForNextPhase(
+            phase = current.pomodoroPhase,
+            completedPomodoros = current.completedPomodoros
+        )
+        startPomodoroPhase(nextPhase, nextCompleted)
+    }
+
+    private fun startPomodoroPhase(
+        phase: PomodoroPhase,
+        completedPomodoros: Int,
+        replaceRunning: Boolean = false
+    ) {
+        val current = _state.value
+        if (current.mode != TimerMode.POMODORO) return
+
+        val duration = current.durationMillis(phase)
+        val now = SystemClock.elapsedRealtime()
+        var didStart = false
+        _state.update { state ->
+            if (state.mode != TimerMode.POMODORO || (state.isRunning && !replaceRunning)) {
+                return@update state
+            }
+
+            didStart = true
+            state.copy(
+                pomodoroPhase = phase,
+                completedPomodoros = completedPomodoros,
+                totalMillis = duration,
+                remainingTimeAtStart = duration,
+                startTime = now,
+                isStarted = true,
+                isRunning = true,
+                isFinished = false,
+                isPomodoroPhaseCounted = false
+            )
+        }
+        if (!didStart) return
+
         context.startTimerService()
         scheduleFinish()
     }
@@ -69,16 +214,43 @@ class TimerRepository(
     private fun scheduleFinish() {
         finishJob?.cancel()
         val current = _state.value
-        if (!current.isRunning || current.isFinished) return
+        val startTime = current.startTime
+        if (!current.isRunning || current.isFinished || startTime == null) return
 
         val remaining = current.getRemainingTime()
+        if (remaining <= 0L) {
+            completePhase(startTime)
+            return
+        }
+
         finishJob = repositoryScope.launch {
             delay(remaining.milliseconds)
-            _state.update {
-                it.copy(
-                    isFinished = true
+            completePhase(startTime)
+        }
+    }
+
+    private fun completePhase(startTime: Long) {
+        _state.update { current ->
+            if (!current.isRunning || current.startTime != startTime) return@update current
+
+            val shouldCountFocus = current.mode == TimerMode.POMODORO &&
+                current.pomodoroPhase == PomodoroPhase.FOCUS &&
+                !current.isPomodoroPhaseCounted
+            val completedPomodoros = if (shouldCountFocus) {
+                (current.completedPomodoros + 1).coerceAtMost(
+                    current.focusSessionsBeforeLongBreak
                 )
+            } else {
+                current.completedPomodoros
             }
+            current.copy(
+                isFinished = true,
+                isRunning = false,
+                startTime = null,
+                remainingTimeAtStart = 0L,
+                completedPomodoros = completedPomodoros,
+                isPomodoroPhaseCounted = current.isPomodoroPhaseCounted || shouldCountFocus
+            )
         }
     }
 
@@ -89,7 +261,7 @@ class TimerRepository(
             current.copy(
                 isRunning = false,
                 startTime = null,
-                remainingTimeAtStart = current.getRemainingTime()
+                remainingTimeAtStart = current.getRemainingTime().coerceAtLeast(0L)
             )
         }
     }
@@ -97,13 +269,21 @@ class TimerRepository(
     fun reset() {
         finishJob?.cancel()
         _state.update { current ->
-            val parsedTimeMs = TimerUtils.parseInputToMillis(current.inputTime)
-            TimerData(
-                inputTime = current.inputTime,
-                totalMillis = parsedTimeMs,
-                remainingTimeAtStart = parsedTimeMs,
+            val duration = if (current.mode == TimerMode.POMODORO) {
+                current.durationMillis(PomodoroPhase.FOCUS)
+            } else {
+                TimerUtils.parseInputToMillis(current.inputTime)
+            }
+            current.copy(
+                totalMillis = duration,
+                remainingTimeAtStart = duration,
+                startTime = null,
                 isStarted = false,
-                isFinished = false
+                isRunning = false,
+                isFinished = false,
+                pomodoroPhase = PomodoroPhase.FOCUS,
+                completedPomodoros = 0,
+                isPomodoroPhaseCounted = false
             )
         }
         context.stopTimerService()
@@ -113,15 +293,41 @@ class TimerRepository(
         if (_state.value.isRunning) pause() else start()
     }
 
+    fun skipPhase() {
+        val current = _state.value
+        if (current.mode != TimerMode.POMODORO || (!current.isStarted && !current.isFinished)) {
+            return
+        }
+
+        val nextPhase = Pomodoro.nextPhase(
+            phase = current.pomodoroPhase,
+            completedPomodoros = current.completedPomodoros,
+            focusSessionsBeforeLongBreak = current.focusSessionsBeforeLongBreak
+        )
+        val nextCompleted = Pomodoro.completedCountForNextPhase(
+            phase = current.pomodoroPhase,
+            completedPomodoros = current.completedPomodoros
+        )
+        finishJob?.cancel()
+        startPomodoroPhase(nextPhase, nextCompleted, replaceRunning = true)
+    }
+
     fun addTime(millis: Long) {
+        if (millis <= 0L) return
+
+        val now = SystemClock.elapsedRealtime()
         _state.update { current ->
-            val newRemaining = current.getRemainingTime() + millis
-            val newInput = TimerUtils.formatMillisToInput(newRemaining)
+            val remaining = if (current.isFinished) 0L else current.getRemainingTime(now)
+            val newRemaining = (remaining + millis).coerceAtLeast(0L)
             current.copy(
                 remainingTimeAtStart = newRemaining,
                 totalMillis = current.totalMillis + millis,
-                startTime = if (current.isRunning) SystemClock.elapsedRealtime() else current.startTime,
-                inputTime = newInput,
+                startTime = if (current.isRunning) now else null,
+                inputTime = if (current.mode == TimerMode.REGULAR) {
+                    TimerUtils.formatMillisToInput(newRemaining)
+                } else {
+                    current.inputTime
+                },
                 isFinished = false
             )
         }
@@ -132,6 +338,9 @@ class TimerRepository(
 
     fun enterDigit(digit: Int) {
         _state.update { current ->
+            if (current.mode != TimerMode.REGULAR || current.isStarted || current.isRunning) {
+                return@update current
+            }
             val currentInput = current.inputTime.replaceFirst("^0+".toRegex(), "")
             if (currentInput.length >= 6) return@update current
             val newInput = (currentInput + digit).padStart(6, '0')
@@ -148,6 +357,9 @@ class TimerRepository(
 
     fun backspace() {
         _state.update { current ->
+            if (current.mode != TimerMode.REGULAR || current.isStarted || current.isRunning) {
+                return@update current
+            }
             val newInput = ("0" + current.inputTime.dropLast(1)).padStart(6, '0')
             val parsedTimeMs = TimerUtils.parseInputToMillis(newInput)
             current.copy(

@@ -2,6 +2,8 @@ package app.grapheneos.deskclock.timer.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.grapheneos.deskclock.timer.data.Pomodoro
+import app.grapheneos.deskclock.timer.data.TimerMode
 import app.grapheneos.deskclock.timer.data.TimerRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,7 +23,23 @@ class TimerViewModel(
                 totalTime = data.totalMillis,
                 isRunning = data.isRunning,
                 isStarted = data.isStarted,
-                isFinished = data.isFinished
+                isFinished = data.isFinished,
+                mode = data.mode,
+                pomodoroPhase = data.pomodoroPhase,
+                nextPomodoroPhase = if (data.mode == TimerMode.POMODORO && data.isFinished) {
+                    Pomodoro.nextPhase(
+                        phase = data.pomodoroPhase,
+                        completedPomodoros = data.completedPomodoros,
+                        focusSessionsBeforeLongBreak = data.focusSessionsBeforeLongBreak
+                    )
+                } else {
+                    null
+                },
+                completedPomodoros = data.completedPomodoros,
+                focusDurationMinutes = data.focusDurationMinutes,
+                shortBreakDurationMinutes = data.shortBreakDurationMinutes,
+                longBreakDurationMinutes = data.longBreakDurationMinutes,
+                focusSessionsBeforeLongBreak = data.focusSessionsBeforeLongBreak
             )
         }.stateIn(
             scope = viewModelScope,
@@ -39,6 +57,16 @@ class TimerViewModel(
                 TimerIntent.Start -> timerRepository.start()
                 TimerIntent.TogglePauseResume -> timerRepository.togglePauseResume()
                 TimerIntent.Reset -> timerRepository.reset()
+                is TimerIntent.SelectMode -> timerRepository.selectMode(intent.mode)
+                is TimerIntent.AdjustPomodoroDuration -> timerRepository.adjustPomodoroDuration(
+                    phase = intent.phase,
+                    deltaMinutes = intent.deltaMinutes
+                )
+
+                is TimerIntent.AdjustFocusPhaseCount ->
+                    timerRepository.adjustFocusPhaseCount(intent.delta)
+
+                TimerIntent.SkipPhase -> timerRepository.skipPhase()
             }
         }
     }

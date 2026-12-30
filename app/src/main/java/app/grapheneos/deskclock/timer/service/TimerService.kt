@@ -14,7 +14,9 @@ import app.grapheneos.deskclock.core.service.BaseAlertService
 import app.grapheneos.deskclock.core.util.Constants
 import app.grapheneos.deskclock.core.util.Intents
 import app.grapheneos.deskclock.settings.data.SettingsRepository
+import app.grapheneos.deskclock.timer.data.PomodoroPhase
 import app.grapheneos.deskclock.timer.data.TimerData
+import app.grapheneos.deskclock.timer.data.TimerMode
 import app.grapheneos.deskclock.timer.data.TimerRepository
 import app.grapheneos.deskclock.timer.util.TimerUtils
 import kotlinx.coroutines.Job
@@ -50,6 +52,11 @@ class TimerService : BaseAlertService(Constants.Timer.PM_TAG) {
                     val remaining = state.getRemainingTime()
 
                     if (state.isStarted && remaining > 0) {
+                        if (isSoundPlaying) {
+                            audioPlayer.stop()
+                            vibrationManager.stop()
+                            isSoundPlaying = false
+                        }
                         showNotification(state)
                     } else if (state.isFinished) {
                         if (!isSoundPlaying) {
@@ -104,11 +111,13 @@ class TimerService : BaseAlertService(Constants.Timer.PM_TAG) {
             channelId = Constants.Notifications.Timer.CHANNEL_ID,
             icon = R.drawable.ic_hourglass
         )
-            .setContentTitle(getString(R.string.timer))
-            .setContentText(formattedTime)
+            .setContentTitle(getNotificationTitle(state))
+            .setContentText(
+                if (state.isFinished) getString(R.string.timer_finished) else formattedTime
+            )
             .setOngoing(state.isRunning)
             .setOnlyAlertOnce(true)
-            .addAction(buildPauseAction(state.isRunning))
+            .addAction(buildPauseAction(state))
             .addAction(
                 android.R.drawable.ic_menu_close_clear_cancel,
                 getString(R.string.reset),
@@ -117,21 +126,38 @@ class TimerService : BaseAlertService(Constants.Timer.PM_TAG) {
             .build()
     }
 
-    private fun buildPauseAction(isRunning: Boolean): NotificationCompat.Action {
-        val icon = if (isRunning) {
+    private fun getNotificationTitle(state: TimerData): String {
+        if (state.mode != TimerMode.POMODORO) return getString(R.string.timer)
+
+        val phaseLabel = when (state.pomodoroPhase) {
+            PomodoroPhase.FOCUS -> R.string.pomodoro_focus
+            PomodoroPhase.SHORT_BREAK -> R.string.pomodoro_short_break
+            PomodoroPhase.LONG_BREAK -> R.string.pomodoro_long_break
+        }
+        return getString(phaseLabel)
+    }
+
+    private fun buildPauseAction(state: TimerData): NotificationCompat.Action {
+        val icon = if (state.isRunning) {
             android.R.drawable.ic_media_pause
         } else {
             android.R.drawable.ic_media_play
         }
-        val title = if (isRunning) {
-            getString(R.string.pause)
-        } else {
-            getString(R.string.resume)
+        val title = when {
+            state.isRunning -> getString(R.string.pause)
+            state.isFinished -> getString(R.string.start)
+            else -> getString(R.string.resume)
         }
         return NotificationCompat.Action(
             icon,
             title,
             Intents.Timer.createTimerReceiverPendingIntent(this, Constants.Timer.ACTION_PAUSE_RESUME)
         )
+    }
+
+    override fun onDestroy() {
+        observationJob = null
+        isSoundPlaying = false
+        super.onDestroy()
     }
 }
