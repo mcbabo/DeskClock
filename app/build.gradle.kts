@@ -21,9 +21,8 @@ if (keystorePropertiesFile.canRead()) {
 
 android {
     namespace = "app.grapheneos.deskclock"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
+    compileSdkMinor = 1
 
     val isNightly = true
     val baseVersion = "1.1.1"

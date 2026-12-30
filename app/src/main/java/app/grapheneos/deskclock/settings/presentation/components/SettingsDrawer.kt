@@ -188,6 +188,9 @@ fun RingtoneVolumeDrawer(
                 item {
                     Slider(
                         state = sliderState,
+                        onValueChange = { newValue ->
+                            sliderState.value = newValue
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .screenPadding(),
