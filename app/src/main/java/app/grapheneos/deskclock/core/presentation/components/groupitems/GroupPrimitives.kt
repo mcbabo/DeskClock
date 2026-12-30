@@ -1,20 +1,26 @@
 package app.grapheneos.deskclock.core.presentation.components.groupitems
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ListItemDefaults.verticalAlignment
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.grapheneos.deskclock.core.presentation.Layout
 
@@ -33,8 +39,10 @@ fun GroupItem(
     enabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val cornerRadius = CornerSize(Layout.GroupedList.CornerRadius)
+
     Surface(
-        shape = Layout.getGroupedShapes(index, count),
+        shape = Layout.getGroupedShapes(index, count, cornerRadius),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
@@ -49,64 +57,148 @@ fun GroupItem(
 }
 
 /**
- * A single row inside a [GroupItem], built on top of [ListItem]. This is the
- * base layout primitive that all the prebuilt row variants below
- * ([ValueGroupRow], [SwitchGroupRow], [InlineEditableValueGroupRow]) are
- * built from. Kept free of any switch/value/navigation semantics so it stays
- * reusable for one-off custom rows.
+ * A low-level layout primitive for a single row. It enforces Material 3
+ * standards for settings rows (min heights, typography colors) while remaining
+ * agnostic to the specific content.
+ */
+@Composable
+fun BaseRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically
+) {
+    val contentAlpha = if (enabled) 1f else 0.38f
+    val minHeight = if (subtitle != null) 72.dp else 56.dp
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = minHeight)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = verticalAlignment
+    ) {
+        if (leading != null) {
+            Box(modifier = Modifier.padding(end = 16.dp)) {
+                CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha)
+                ) {
+                    leading()
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha)
+            )
+            if (subtitle != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                    LocalTextStyle provides MaterialTheme.typography.bodyMedium
+                ) {
+                    subtitle()
+                }
+            }
+        }
+
+        if (trailing != null) {
+            Box(modifier = Modifier.padding(start = 12.dp)) {
+                CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                    LocalTextStyle provides MaterialTheme.typography.bodyMedium
+                ) {
+                    trailing()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A wrapper around [BaseRow] that allows for custom content in the headline slot.
  */
 @Composable
 fun GroupRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
     supportingContent: (@Composable () -> Unit)? = null,
-    verticalAlignment: Alignment.Vertical = verticalAlignment(),
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     enabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    ListItem(
-        modifier = if (onClick != null && enabled) {
-            modifier.clickable { onClick() }
-        } else {
-            modifier
-        },
-        leadingContent = leadingContent,
-        trailingContent = trailingContent,
-        supportingContent = supportingContent,
-        verticalAlignment = verticalAlignment,
-        colors = ListItemDefaults.colors(
-            containerColor = Color.Transparent,
-            headlineColor = if (enabled) {
-                Color.Unspecified
-            } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            },
-            supportingColor = if (enabled) {
-                Color.Unspecified
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                    alpha = 0.38f
-                )
-            },
-            leadingIconColor = if (enabled) {
-                Color.Unspecified
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                    alpha = 0.38f
-                )
-            },
-            trailingIconColor = if (enabled) {
-                Color.Unspecified
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                    alpha = 0.38f
-                )
-            },
-        ),
-        content = content
-    )
+    val contentAlpha = if (enabled) 1f else 0.38f
+    val minHeight = if (supportingContent != null) 72.dp else 56.dp
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = minHeight)
+            .then(
+                if ((onClick != null || onLongClick != null) && enabled) {
+                    Modifier.combinedClickable(
+                        onClick = onClick ?: {},
+                        onLongClick = onLongClick
+                    )
+                } else Modifier
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = verticalAlignment
+    ) {
+        if (leadingContent != null) {
+            Box(modifier = Modifier.padding(end = 16.dp)) {
+                CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha)
+                ) {
+                    leadingContent()
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+                LocalTextStyle provides MaterialTheme.typography.bodyLarge
+            ) {
+                content()
+            }
+            if (supportingContent != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                    LocalTextStyle provides MaterialTheme.typography.bodyMedium
+                ) {
+                    supportingContent()
+                }
+            }
+        }
+
+        if (trailingContent != null) {
+            Box(modifier = Modifier.padding(start = 12.dp)) {
+                CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                    LocalTextStyle provides MaterialTheme.typography.bodyMedium
+                ) {
+                    trailingContent()
+                }
+            }
+        }
+    }
 }
 
 /**

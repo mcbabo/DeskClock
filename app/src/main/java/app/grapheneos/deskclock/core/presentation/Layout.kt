@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,14 +44,14 @@ object Layout {
     fun getGroupedShapes(
         index: Int,
         count: Int,
-        cornerRadius: Dp = GroupedList.CornerRadius
+        cornerSize: CornerSize,
     ): Shape {
-        val flat = 4.dp
+        val flat = CornerSize(0.dp)
         return when {
-            count <= 1 -> RoundedCornerShape(cornerRadius)
+            count <= 1 -> RoundedCornerShape(cornerSize)
             index == 0 -> RoundedCornerShape(
-                topStart = cornerRadius,
-                topEnd = cornerRadius,
+                topStart = cornerSize,
+                topEnd = cornerSize,
                 bottomStart = flat,
                 bottomEnd = flat
             )
@@ -58,8 +59,8 @@ object Layout {
             index == count - 1 -> RoundedCornerShape(
                 topStart = flat,
                 topEnd = flat,
-                bottomStart = cornerRadius,
-                bottomEnd = cornerRadius
+                bottomStart = cornerSize,
+                bottomEnd = cornerSize
             )
 
             else -> RoundedCornerShape(flat)

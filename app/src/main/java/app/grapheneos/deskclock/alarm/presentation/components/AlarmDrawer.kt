@@ -43,10 +43,7 @@ import app.grapheneos.deskclock.alarm.presentation.AlarmIntent
 import app.grapheneos.deskclock.alarm.presentation.AlarmUiModel
 import app.grapheneos.deskclock.core.presentation.Layout
 import app.grapheneos.deskclock.core.presentation.components.DismissKeyboard
-import app.grapheneos.deskclock.core.presentation.components.groupitems.InlineEditableValueGroupRow
 import app.grapheneos.deskclock.core.presentation.components.groupitems.ListGroup
-import app.grapheneos.deskclock.core.presentation.components.groupitems.SwitchGroupRow
-import app.grapheneos.deskclock.core.presentation.components.groupitems.ValueGroupRow
 import app.grapheneos.deskclock.core.presentation.screenPadding
 import app.grapheneos.deskclock.core.ringtone.RingtoneItem
 import app.grapheneos.deskclock.core.theme.DeskClockTheme
@@ -248,31 +245,29 @@ private fun AlarmDrawerOptionsSection(
     onRingtoneClick: () -> Unit
 ) {
     ListGroup {
-        item {
-            SwitchGroupRow(
-                label = stringResource(R.string.delete_after_use),
-                checked = if (alarm.daysOfWeek == 0) {
-                    alarm.deleteAfterUse
-                } else {
-                    false
-                },
-                onCheckedChange = { isChecked ->
-                    onAlarmChange(alarm.copy(deleteAfterUse = isChecked))
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = stringResource(R.string.delete)
-                    )
-                },
-                enabled = alarm.daysOfWeek == 0
-            )
-        }
+        switchItem(
+            label = stringResource(R.string.delete_after_use),
+            checked = if (alarm.daysOfWeek == 0) {
+                alarm.deleteAfterUse
+            } else {
+                false
+            },
+            onCheckedChange = { isChecked ->
+                onAlarmChange(alarm.copy(deleteAfterUse = isChecked))
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = stringResource(R.string.delete)
+                )
+            },
+            enabled = alarm.daysOfWeek == 0
+        )
     }
 
     ListGroup {
         item {
-            InlineEditableValueGroupRow(
+            AlarmLabelRow(
                 label = stringResource(R.string.name_of_alarm),
                 value = alarm.label,
                 onValueChange = { newLabel -> onAlarmChange(alarm.copy(label = newLabel)) },
@@ -285,34 +280,30 @@ private fun AlarmDrawerOptionsSection(
                 }
             )
         }
-        item {
-            ValueGroupRow(
-                label = stringResource(R.string.ringtone),
-                value = selectedRingtoneName,
-                onClick = onRingtoneClick,
-                leadingIcon = {
-                    Icon(
-                        Icons.Outlined.NotificationsActive,
-                        contentDescription = stringResource(R.string.ringtone)
-                    )
-                }
-            )
-        }
-        item {
-            SwitchGroupRow(
-                label = stringResource(R.string.vibrate),
-                checked = alarm.vibrate,
-                onCheckedChange = {
-                    onAlarmChange(alarm.copy(vibrate = it))
-                },
-                leadingIcon = {
-                    Icon(
-                        Icons.Outlined.Vibration,
-                        contentDescription = stringResource(R.string.vibrate)
-                    )
-                }
-            )
-        }
+        valueItem(
+            label = stringResource(R.string.ringtone),
+            value = selectedRingtoneName,
+            onClick = onRingtoneClick,
+            leadingIcon = {
+                Icon(
+                    Icons.Outlined.NotificationsActive,
+                    contentDescription = stringResource(R.string.ringtone)
+                )
+            }
+        )
+        switchItem(
+            label = stringResource(R.string.vibrate),
+            checked = alarm.vibrate,
+            onCheckedChange = {
+                onAlarmChange(alarm.copy(vibrate = it))
+            },
+            leadingIcon = {
+                Icon(
+                    Icons.Outlined.Vibration,
+                    contentDescription = stringResource(R.string.vibrate)
+                )
+            }
+        )
     }
 }
 

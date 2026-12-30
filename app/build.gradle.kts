@@ -26,7 +26,7 @@ android {
     }
 
     val isNightly = true
-    val baseVersion = "1.1.0"
+    val baseVersion = "1.1.1"
     val baseCode = 1_01_00_00
 
     defaultConfig {
@@ -72,6 +72,7 @@ android {
         debug {
             isMinifyEnabled = false
             versionNameSuffix = "-debug"
+            signingConfig = signingConfigs.getByName("release")
         }
 
         release {

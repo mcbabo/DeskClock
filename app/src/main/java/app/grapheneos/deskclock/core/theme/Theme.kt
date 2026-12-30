@@ -2,8 +2,10 @@ package app.grapheneos.deskclock.core.theme
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -16,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
 import com.google.android.material.color.MaterialColors
@@ -76,8 +79,15 @@ fun DeskClockTheme(
     ) { colorScheme ->
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
             motionScheme = MotionScheme.expressive(),
+            shapes = Shapes(
+                extraSmall = RoundedCornerShape(size = 12.dp),
+                small = RoundedCornerShape(size = 16.dp),
+                medium = RoundedCornerShape(size = 20.dp),
+                large = RoundedCornerShape(size = 28.dp),
+                extraLarge = RoundedCornerShape(size = 36.dp),
+            ),
+            typography = Typography,
             content = content
         )
     }
