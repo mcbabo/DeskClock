@@ -24,9 +24,9 @@ android {
     compileSdk = 37
     compileSdkMinor = 1
 
-    val isNightly = true
+    val isNightly = false
     val baseVersion = "1.1.1"
-    val baseCode = 1_01_00_00
+    val baseCode = 1_01_01_00
 
     defaultConfig {
         // not official!
@@ -158,10 +158,17 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.datastore.preferences)
 
+    testImplementation(libs.test.junit.jupiter)
+    testRuntimeOnly(libs.test.junit.platform.launcher)
+
     ksp(libs.androidx.room.compiler)
     detektPlugins(libs.bundles.detekt)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.bundles.compose.debug)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }
