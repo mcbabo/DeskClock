@@ -1,5 +1,6 @@
 package app.grapheneos.deskclock.clock.presentation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -67,6 +68,10 @@ fun ClockScreen(
     val searchBarState = rememberSearchBarState()
     val searchListState = rememberLazyListState()
     val listState = rememberLazyListState()
+
+    BackHandler(uiState.isEditing) {
+        onIntent(ClockIntent.SetEditing(false))
+    }
 
     LaunchedEffect(triggerAdd) {
         if (triggerAdd) {
