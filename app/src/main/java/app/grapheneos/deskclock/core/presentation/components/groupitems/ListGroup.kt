@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -63,82 +63,80 @@ fun ListGroup(
         val content: @Composable () -> Unit
     )
 
-    val itemData = remember {
-        mutableListOf<ItemInfo>()
-    }
-    val scope = remember(view) {
-        object : ListGroupScope {
-            @Composable
-            override fun item(
-                onClick: (() -> Unit)?,
-                enabled: Boolean,
-                content: @Composable () -> Unit
-            ) {
-                itemData.add(ItemInfo(onClick, enabled, content))
-            }
+    val itemData = mutableListOf<ItemInfo>()
+    val scope = object : ListGroupScope {
+        @Composable
+        override fun item(
+            onClick: (() -> Unit)?,
+            enabled: Boolean,
+            content: @Composable () -> Unit
+        ) {
+            itemData.add(ItemInfo(onClick, enabled, content))
+        }
 
-            @Composable
-            override fun switchItem(
-                label: String,
-                checked: Boolean,
-                onCheckedChange: (Boolean) -> Unit,
-                enabled: Boolean,
-                leadingIcon: (@Composable () -> Unit)?,
-                supportingContent: (@Composable () -> Unit)?
-            ) {
-                item(
-                    enabled = enabled,
-                    onClick = {
-                        val newChecked = !checked
-                        if (newChecked) {
-                            view.performHapticFeedback(HapticFeedbackConstants.TOGGLE_ON)
-                        } else {
-                            view.performHapticFeedback(HapticFeedbackConstants.TOGGLE_OFF)
-                        }
-                        onCheckedChange(newChecked)
-                    }
-                ) {
-                    SwitchGroupRow(
-                        label = label,
-                        checked = checked,
-                        onCheckedChange = {}, // Handled by item onClick
-                        enabled = enabled,
-                        leadingIcon = leadingIcon,
-                        supportingContent = supportingContent
-                    )
+        @Composable
+        override fun switchItem(
+            label: String,
+            checked: Boolean,
+            onCheckedChange: (Boolean) -> Unit,
+            enabled: Boolean,
+            leadingIcon: (@Composable () -> Unit)?,
+            supportingContent: (@Composable () -> Unit)?
+        ) {
+            // Retained row click lambdas must read the latest values at click time.
+            val currentChecked = rememberUpdatedState(checked)
+            val currentOnCheckedChange = rememberUpdatedState(onCheckedChange)
+            val handleCheckedChange: (Boolean) -> Unit = { newChecked ->
+                if (newChecked) {
+                    view.performHapticFeedback(HapticFeedbackConstants.TOGGLE_ON)
+                } else {
+                    view.performHapticFeedback(HapticFeedbackConstants.TOGGLE_OFF)
                 }
+                currentOnCheckedChange.value(newChecked)
             }
-
-            @Composable
-            override fun valueItem(
-                label: String,
-                value: String,
-                onClick: (() -> Unit)?,
-                enabled: Boolean,
-                leadingIcon: (@Composable () -> Unit)?,
-                supportingContent: (@Composable () -> Unit)?
+            item(
+                enabled = enabled,
+                onClick = { handleCheckedChange(!currentChecked.value) }
             ) {
-                item(
+                SwitchGroupRow(
+                    label = label,
+                    checked = checked,
+                    onCheckedChange = handleCheckedChange,
                     enabled = enabled,
-                    onClick = onClick?.let {
-                        {
-                            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                            it()
-                        }
+                    leadingIcon = leadingIcon,
+                    supportingContent = supportingContent
+                )
+            }
+        }
+
+        @Composable
+        override fun valueItem(
+            label: String,
+            value: String,
+            onClick: (() -> Unit)?,
+            enabled: Boolean,
+            leadingIcon: (@Composable () -> Unit)?,
+            supportingContent: (@Composable () -> Unit)?
+        ) {
+            item(
+                enabled = enabled,
+                onClick = onClick?.let {
+                    {
+                        view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                        it()
                     }
-                ) {
-                    ValueGroupRow(
-                        label = label,
-                        value = value,
-                        enabled = enabled,
-                        leadingIcon = leadingIcon,
-                        supportingContent = supportingContent
-                    )
                 }
+            ) {
+                ValueGroupRow(
+                    label = label,
+                    value = value,
+                    enabled = enabled,
+                    leadingIcon = leadingIcon,
+                    supportingContent = supportingContent
+                )
             }
         }
     }
-    itemData.clear()
     scope.content()
 
     Column(
