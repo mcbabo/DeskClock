@@ -65,24 +65,55 @@ fun StopwatchScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Layout.SectionSpacing)
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 32.dp),
-                horizontalArrangement = Arrangement.Center
+                    .weight(1f)
             ) {
-                StopwatchTimeText(
-                    elapsedMillisFlow = elapsedMillisFlow,
-                    initialMillis = uiState.elapsedMillis,
-                    isRunning = uiState.isRunning,
-                    showMilliseconds = uiState.showMilliseconds,
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontFeatureSettings = "tnum"
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    StopwatchTimeText(
+                        elapsedMillisFlow = elapsedMillisFlow,
+                        initialMillis = uiState.elapsedMillis,
+                        isRunning = uiState.isRunning,
+                        showMilliseconds = uiState.showMilliseconds,
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontFeatureSettings = "tnum"
+                        )
                     )
-                )
+                }
+
+                if (uiState.hasLaps) {
+                    val lapString = stringResource(R.string.lap)
+                    val lapExtremes = calculateLapExtremes(uiState.laps)
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(Layout.GroupedList.ItemSpacing),
+                        contentPadding = Layout.contentPadding(extraBottom = Layout.ScreenVertical)
+                    ) {
+                        lazyGroup(
+                            items = uiState.laps,
+                            title = lapString,
+                            key = { it.number }
+                        ) { lap ->
+                            val isFastestLap = lapExtremes.isFastest(lap)
+                            val isSlowestLap = lapExtremes.isSlowest(lap)
+                            LapListItem(
+                                lap = lap,
+                                isFastestLap = isFastestLap,
+                                isSlowestLap = isSlowestLap
+                            )
+                        }
+                    }
+                }
             }
 
             StopwatchControls(
@@ -101,25 +132,9 @@ fun StopwatchScreen(
                     } else {
                         onIntent(StopwatchIntent.Reset)
                     }
-                }
+                },
+                modifier = Modifier.padding(vertical = Layout.SectionSpacing)
             )
-
-            if (uiState.hasLaps) {
-                val lapString = stringResource(R.string.lap)
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(Layout.GroupedList.ItemSpacing),
-                    contentPadding = Layout.contentPadding(extraBottom = Layout.ScreenVertical)
-                ) {
-                    lazyGroup(
-                        items = uiState.laps,
-                        title = lapString,
-                        key = { it.number }
-                    ) { lap ->
-                        LapListItem(lap = lap)
-                    }
-                }
-            }
         }
     }
 }
@@ -131,14 +146,15 @@ fun StopwatchScreenPreview() {
         StopwatchScreen(
             uiState = StopwatchUiState(
                 isRunning = true,
-                elapsedMillis = 65_320L,
+                elapsedMillis = 77_320L,
                 laps = listOf(
+                    Lap(4, 12_000L, 77_320L),
                     Lap(3, 10_000L, 65_320L),
                     Lap(2, 20_120L, 55_320L),
                     Lap(1, 35_200L, 35_200L)
                 )
             ),
-            elapsedMillisFlow = flowOf(65_320L),
+            elapsedMillisFlow = flowOf(77_320L),
             onIntent = {},
             onSettingsClick = {}
         )
