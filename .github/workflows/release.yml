@@ -3,6 +3,7 @@ on:
   push:
     tags:
       - 'v*.*.*'
+  workflow_dispatch:
 
 jobs:
   prepare:
@@ -35,7 +36,7 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Setup JDK 17
-        uses: actions/setup-java@v5.7.0
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: "temurin"
           java-version: 17
@@ -84,7 +85,7 @@ jobs:
             done
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v3.0.2
+        uses: softprops/action-gh-release@v3.1.1
         with:
           tag_name: ${{ env.VERSION }}
           name: ${{ env.VERSION }} Release
