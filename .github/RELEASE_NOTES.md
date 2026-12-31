@@ -15,3 +15,4 @@
 ### Maintenance
 
 * Bug fixes and performance improvements as usual :)
+* Updated dependencies to the latest stable versions.
