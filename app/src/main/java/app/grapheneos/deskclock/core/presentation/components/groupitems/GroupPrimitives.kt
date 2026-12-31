@@ -152,7 +152,9 @@ fun GroupRow(
                         onClick = onClick ?: {},
                         onLongClick = onLongClick
                     )
-                } else Modifier
+                } else {
+                    Modifier
+                }
             )
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = verticalAlignment
