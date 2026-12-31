@@ -118,6 +118,8 @@
     <string name="settings_app_version_desc">The current version of this app</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_stopwatch">Stopwatch</string>
+    <string name="settings_pomodoro_auto_start">Automatic phase start</string>
+    <string name="settings_pomodoro_auto_start_desc">Start the next focus or break phase automatically when the current phase finishes.</string>
     <string name="pomodoro">Pomodoro</string>
     <string name="pomodoro_focus">Focus</string>
     <string name="pomodoro_short_break">Short break</string>
@@ -131,6 +133,10 @@
     <string name="start_next_phase">Start %1$s</string>
     <string name="restart">Restart</string>
     <string name="skip">Skip</string>
+    <string name="content_description_decrease">Decrease</string>
+    <string name="content_description_increase">Increase</string>
+    <string name="content_description_edit_number">Edit %1$s</string>
+    <string name="lap_time_copied">Lap time copied to clipboard</string>
     <string name="decrease_duration">Decrease %1$s duration</string>
     <string name="increase_duration">Increase %1$s duration</string>
     <string name="decrease_focus_phases">Decrease focus phases</string>

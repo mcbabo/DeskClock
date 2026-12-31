@@ -31,7 +31,8 @@ data class AppSettingsUiModel(
     val alarmPopUpStyle: PopUpStyle,
     val timerPopUpStyle: PopUpStyle,
     val graduallyIncreaseVolume: Boolean,
-    val graduallyIncreaseVolumeDuration: Int
+    val graduallyIncreaseVolumeDuration: Int,
+    val pomodoroAutoStart: Boolean
 )
 
 /**
@@ -90,6 +91,7 @@ sealed interface SettingsIntent {
     data class SetGraduallyIncreaseVolume(val enabled: Boolean) : SettingsIntent
     data class SetGraduallyIncreaseVolumeDuration(val duration: Int) : SettingsIntent
     data class SetStopwatchShowMilliseconds(val enabled: Boolean) : SettingsIntent
+    data class SetPomodoroAutoStart(val enabled: Boolean) : SettingsIntent
     data class SetVisibleDialog(val dialog: SettingsDialog) : SettingsIntent
 }
 
@@ -107,7 +109,8 @@ fun AppSettings.toUiModel(): AppSettingsUiModel {
         alarmPopUpStyle = alarmPopUpStyle,
         timerPopUpStyle = timerPopUpStyle,
         graduallyIncreaseVolume = graduallyIncreaseVolume,
-        graduallyIncreaseVolumeDuration = graduallyIncreaseVolumeDuration
+        graduallyIncreaseVolumeDuration = graduallyIncreaseVolumeDuration,
+        pomodoroAutoStart = pomodoroAutoStart
     )
 }
 

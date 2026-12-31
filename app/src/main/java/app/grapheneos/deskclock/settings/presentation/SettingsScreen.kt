@@ -37,6 +37,7 @@ import app.grapheneos.deskclock.settings.presentation.components.AlarmTimerSetti
 import app.grapheneos.deskclock.settings.presentation.components.AppearanceSettingsSection
 import app.grapheneos.deskclock.settings.presentation.components.GraduallyIncreaseVolumeDrawer
 import app.grapheneos.deskclock.settings.presentation.components.InformationSettingsSection
+import app.grapheneos.deskclock.settings.presentation.components.PomodoroSettingsSection
 import app.grapheneos.deskclock.settings.presentation.components.RingtoneVolumeDrawer
 import app.grapheneos.deskclock.settings.presentation.components.SnoozeDrawer
 import app.grapheneos.deskclock.settings.presentation.components.StopwatchSettingsSection
@@ -106,6 +107,11 @@ fun SettingsScreen(
                 onGraduallyIncreaseVolumeClick = {
                     onIntent(SettingsIntent.SetVisibleDialog(SettingsDialog.GRADUALLY_INCREASE_VOLUME))
                 }
+            )
+
+            PomodoroSettingsSection(
+                autoStart = settings.pomodoroAutoStart,
+                onAutoStartChange = { onIntent(SettingsIntent.SetPomodoroAutoStart(it)) }
             )
 
             StopwatchSettingsSection(
@@ -251,7 +257,8 @@ fun SettingsScreenPreview() {
                     alarmPopUpStyle = PopUpStyle.DEFAULT,
                     timerPopUpStyle = PopUpStyle.DEFAULT,
                     graduallyIncreaseVolume = false,
-                    graduallyIncreaseVolumeDuration = 30
+                    graduallyIncreaseVolumeDuration = 30,
+                    pomodoroAutoStart = false
                 )
             ),
             onIntent = {},

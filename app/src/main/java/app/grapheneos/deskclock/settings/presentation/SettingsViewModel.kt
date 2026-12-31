@@ -167,6 +167,10 @@ class SettingsViewModel(
                     it.copy(stopwatchShowMilliseconds = intent.enabled)
                 }
 
+                is SettingsIntent.SetPomodoroAutoStart -> settingsRepository.update {
+                    it.copy(pomodoroAutoStart = intent.enabled)
+                }
+
                 is SettingsIntent.SetVisibleDialog -> internalState.update { it.copy(visibleDialog = intent.dialog) }
             }
         }

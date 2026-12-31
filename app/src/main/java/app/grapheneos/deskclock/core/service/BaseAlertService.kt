@@ -40,10 +40,12 @@ abstract class BaseAlertService(private val tag: String) : Service() {
         volume: Float? = null,
         graduallyIncreaseVolume: Boolean = false,
         graduallyIncreaseVolumeDuration: Int = 30,
-        fallbackUri: Uri? = null
+        fallbackUri: Uri? = null,
+        loop: Boolean = true
     ) {
         audioPlayer.playAlarm(
             uri = uri,
+            loop = loop,
             volume = volume,
             graduallyIncreaseVolume = graduallyIncreaseVolume,
             graduallyIncreaseVolumeDuration = graduallyIncreaseVolumeDuration,

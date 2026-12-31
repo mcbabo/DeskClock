@@ -50,7 +50,7 @@ class TimerPopUpViewModel(
         when (action) {
             TimerPopUpIntent.Stop -> {
                 viewModelScope.launch {
-                    timerRepository.reset()
+                    timerRepository.pause()
                     _effect.send(TimerPopUpEffect.Finish)
                 }
             }

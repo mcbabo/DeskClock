@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Snooze
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.Icon
@@ -129,6 +130,29 @@ fun AppearanceSettingsSection(
                 Icon(
                     imageVector = Icons.Outlined.Palette,
                     contentDescription = stringResource(R.string.settings_timer_popup_style)
+                )
+            }
+        )
+    }
+}
+
+@Composable
+fun PomodoroSettingsSection(
+    autoStart: Boolean,
+    onAutoStartChange: (Boolean) -> Unit
+) {
+    ListGroup(title = stringResource(R.string.pomodoro)) {
+        switchItem(
+            label = stringResource(R.string.settings_pomodoro_auto_start),
+            supportingContent = {
+                Text(text = stringResource(R.string.settings_pomodoro_auto_start_desc))
+            },
+            checked = autoStart,
+            onCheckedChange = onAutoStartChange,
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Outlined.Timer,
+                    contentDescription = stringResource(R.string.settings_pomodoro_auto_start)
                 )
             }
         )

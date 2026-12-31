@@ -34,6 +34,7 @@ class TimerService : BaseAlertService(Constants.Timer.PM_TAG) {
     private val settingsRepository: SettingsRepository by inject()
 
     private var isSoundPlaying = false
+    private var autoStartTransition = false
     private var observationJob: Job? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -52,33 +53,51 @@ class TimerService : BaseAlertService(Constants.Timer.PM_TAG) {
                     val remaining = state.getRemainingTime()
 
                     if (state.isStarted && remaining > 0) {
-                        if (isSoundPlaying) {
+                        if (isSoundPlaying && !autoStartTransition) {
                             audioPlayer.stop()
                             vibrationManager.stop()
-                            isSoundPlaying = false
                         }
+                        isSoundPlaying = false
+                        autoStartTransition = false
                         showNotification(state)
                     } else if (state.isFinished) {
-                        if (!isSoundPlaying) {
-                            isSoundPlaying = true
-                            launchPopUp()
-                            val appSettings = settingsRepository.settings.first()
-                            val ringtoneVolume = if (appSettings.useCustomRingtoneVolume) {
-                                appSettings.ringtoneVolume
-                            } else {
-                                null
-                            }
-                            startAlert(
-                                volume = ringtoneVolume,
-                                graduallyIncreaseVolume = appSettings.graduallyIncreaseVolume,
-                                graduallyIncreaseVolumeDuration = appSettings.graduallyIncreaseVolumeDuration
-                            )
-                        }
-                        showNotification(state)
+                        handleFinishedState(state)
                     } else {
                         stopSelf()
                     }
                 }
+        }
+    }
+
+    private suspend fun handleFinishedState(state: TimerData) {
+        if (isSoundPlaying) {
+            showNotification(state)
+            return
+        }
+
+        isSoundPlaying = true
+        val appSettings = settingsRepository.settings.first()
+        val autoStart = state.mode == TimerMode.POMODORO && appSettings.pomodoroAutoStart
+        val ringtoneVolume = if (appSettings.useCustomRingtoneVolume) {
+            appSettings.ringtoneVolume
+        } else {
+            null
+        }
+
+        if (autoStart) {
+            autoStartTransition = true
+        } else {
+            launchPopUp()
+        }
+        startAlert(
+            loop = !autoStart,
+            volume = ringtoneVolume,
+            graduallyIncreaseVolume = appSettings.graduallyIncreaseVolume,
+            graduallyIncreaseVolumeDuration = appSettings.graduallyIncreaseVolumeDuration
+        )
+        showNotification(state)
+        if (autoStart) {
+            timerRepository.start()
         }
     }
 
@@ -158,6 +177,7 @@ class TimerService : BaseAlertService(Constants.Timer.PM_TAG) {
     override fun onDestroy() {
         observationJob = null
         isSoundPlaying = false
+        autoStartTransition = false
         super.onDestroy()
     }
 }

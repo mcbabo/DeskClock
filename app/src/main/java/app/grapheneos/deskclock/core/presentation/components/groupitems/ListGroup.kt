@@ -33,6 +33,21 @@ interface ListGroupScope {
     )
 
     @Composable
+    fun numberItem(
+        label: String,
+        value: Int,
+        onValueChange: (Int) -> Unit,
+        range: IntRange,
+        step: Int = 1,
+        valueText: String = value.toString(),
+        enabled: Boolean = true,
+        decreaseDescription: String? = null,
+        increaseDescription: String? = null,
+        leadingIcon: (@Composable () -> Unit)? = null,
+        supportingContent: (@Composable () -> Unit)? = null,
+    )
+
+    @Composable
     fun valueItem(
         label: String,
         value: String,
@@ -103,6 +118,37 @@ fun ListGroup(
                     checked = checked,
                     onCheckedChange = handleCheckedChange,
                     enabled = enabled,
+                    leadingIcon = leadingIcon,
+                    supportingContent = supportingContent
+                )
+            }
+        }
+
+        @Composable
+        override fun numberItem(
+            label: String,
+            value: Int,
+            onValueChange: (Int) -> Unit,
+            range: IntRange,
+            step: Int,
+            valueText: String,
+            enabled: Boolean,
+            decreaseDescription: String?,
+            increaseDescription: String?,
+            leadingIcon: (@Composable () -> Unit)?,
+            supportingContent: (@Composable () -> Unit)?
+        ) {
+            item(enabled = enabled) {
+                NumberGroupRow(
+                    label = label,
+                    value = value,
+                    onValueChange = onValueChange,
+                    range = range,
+                    step = step,
+                    valueText = valueText,
+                    enabled = enabled,
+                    decreaseDescription = decreaseDescription,
+                    increaseDescription = increaseDescription,
                     leadingIcon = leadingIcon,
                     supportingContent = supportingContent
                 )

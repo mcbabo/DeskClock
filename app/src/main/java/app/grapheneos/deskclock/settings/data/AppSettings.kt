@@ -30,6 +30,7 @@ data class AppSettings(
 
     val graduallyIncreaseVolume: Boolean = false,
     val graduallyIncreaseVolumeDuration: Int = 30,
+    val pomodoroAutoStart: Boolean = false,
 )
 
 @Serializable

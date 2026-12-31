@@ -117,6 +117,8 @@
     <string name="settings_app_version_desc">Die aktuelle Version dieser App</string>
     <string name="settings_appearance">Aussehen</string>
     <string name="settings_stopwatch">Stoppuhr</string>
+    <string name="settings_pomodoro_auto_start">Automatischer Phasenstart</string>
+    <string name="settings_pomodoro_auto_start_desc">Starte die nächste Phase automatisch, wenn die aktuelle Phase endet.</string>
     <string name="pomodoro">Pomodoro</string>
     <string name="pomodoro_focus">Fokus</string>
     <string name="pomodoro_short_break">Kurze Pause</string>
@@ -130,6 +132,10 @@
     <string name="start_next_phase">%1$s starten</string>
     <string name="restart">Neu starten</string>
     <string name="skip">Überspringen</string>
+    <string name="content_description_decrease">Verringern</string>
+    <string name="content_description_increase">Erhöhen</string>
+    <string name="content_description_edit_number">%1$s bearbeiten</string>
+    <string name="lap_time_copied">Rundenzeit in die Zwischenablage kopiert</string>
     <string name="decrease_duration">%1$s Dauer verringern</string>
     <string name="increase_duration">%1$s Dauer erhöhen</string>
     <string name="decrease_focus_phases">Fokusphasen verringern</string>
