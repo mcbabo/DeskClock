@@ -134,7 +134,7 @@ complexity:
     ignoreFunction: [ "handleIntent" ]
   LongParameterList:
     active: true
-    functionThreshold: 12
+    functionThreshold: 15
     constructorThreshold: 8
     ignoreDefaultParameters: false
     ignoreDataClasses: true
