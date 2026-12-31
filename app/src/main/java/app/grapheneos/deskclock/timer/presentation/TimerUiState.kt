@@ -39,6 +39,7 @@ data class TimerUiState(
 sealed interface TimerIntent {
     data class EnterDigit(val digit: Int) : TimerIntent
     data object Backspace : TimerIntent
+    data object ClearInput : TimerIntent
     data object Start : TimerIntent
     data object TogglePauseResume : TimerIntent
     data object Reset : TimerIntent

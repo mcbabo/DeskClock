@@ -54,6 +54,7 @@ class TimerViewModel(
             when (intent) {
                 is TimerIntent.EnterDigit -> timerRepository.enterDigit(intent.digit)
                 TimerIntent.Backspace -> timerRepository.backspace()
+                TimerIntent.ClearInput -> timerRepository.clearInput()
                 TimerIntent.Start -> timerRepository.start()
                 TimerIntent.TogglePauseResume -> timerRepository.togglePauseResume()
                 TimerIntent.Reset -> timerRepository.reset()

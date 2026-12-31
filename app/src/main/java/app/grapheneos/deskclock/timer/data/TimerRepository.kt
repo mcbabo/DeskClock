@@ -371,4 +371,19 @@ class TimerRepository(
             )
         }
     }
+
+    fun clearInput() {
+        _state.update { current ->
+            if (current.mode != TimerMode.REGULAR || current.isStarted || current.isRunning) {
+                return@update current
+            }
+            current.copy(
+                inputTime = "000000",
+                totalMillis = 0L,
+                remainingTimeAtStart = 0L,
+                isStarted = false,
+                isFinished = false
+            )
+        }
+    }
 }

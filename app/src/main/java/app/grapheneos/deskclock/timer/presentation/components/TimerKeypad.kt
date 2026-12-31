@@ -1,6 +1,7 @@
 package app.grapheneos.deskclock.timer.presentation.components
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 fun TimerKeypad(
     onDigitClick: (Int) -> Unit,
     onBackspace: () -> Unit,
+    onLongBackspace: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val digits = listOf(
@@ -47,7 +49,8 @@ fun TimerKeypad(
                         -1 -> KeypadButton(
                             icon = Icons.AutoMirrored.Outlined.Backspace,
                             onClick = onBackspace,
-                            hapticType = HapticFeedbackConstants.VIRTUAL_KEY
+                            hapticType = HapticFeedbackConstants.VIRTUAL_KEY,
+                            onLongClick = onLongBackspace
                         )
 
                         else -> KeypadButton(
@@ -68,17 +71,23 @@ private fun KeypadButton(
     hapticType: Int,
     text: String? = null,
     icon: ImageVector? = null,
+    onLongClick: () -> Unit = {}
 ) {
     val view = LocalView.current
 
     Surface(
-        onClick = {
-            view.performHapticFeedback(hapticType)
-            onClick()
-        },
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.size(72.dp)
+        modifier = Modifier.size(72.dp).combinedClickable(
+            onClick = {
+                view.performHapticFeedback(hapticType)
+                onClick()
+            },
+            onLongClick = {
+                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                onLongClick()
+            }
+        )
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (text != null) {

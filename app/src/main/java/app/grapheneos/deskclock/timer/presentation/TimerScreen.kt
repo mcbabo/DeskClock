@@ -16,7 +16,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -39,11 +39,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.grapheneos.deskclock.R
+import app.grapheneos.deskclock.core.presentation.components.groupitems.ListGroup
+import app.grapheneos.deskclock.core.presentation.screenPadding
 import app.grapheneos.deskclock.core.theme.DeskClockTheme
 import app.grapheneos.deskclock.timer.data.PomodoroPhase
 import app.grapheneos.deskclock.timer.data.TimerMode
@@ -71,6 +74,13 @@ fun TimerScreen(
         pageCount = { TimerMode.entries.size }
     )
     val pagerScope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(pagerState.isScrollInProgress, focusManager) {
+        if (pagerState.isScrollInProgress) {
+            focusManager.clearFocus()
+        }
+    }
 
     LaunchedEffect(pagerState, onIntent) {
         snapshotFlow { pagerState.currentPage }.drop(1).collect { page ->
@@ -116,7 +126,7 @@ fun TimerScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .screenPadding()
             )
             HorizontalPager(
                 state = pagerState,
@@ -148,17 +158,17 @@ private fun TimerPageContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .screenPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = if (mode == TimerMode.POMODORO && !isActive) Arrangement.Top else Arrangement.Center
     ) {
         when {
             isActive -> {
                 TimerRunningLayout(
                     uiState = uiState,
                     remainingMillisFlow = remainingMillisFlow,
-                    onPauseResumeClick = { onIntent(TimerIntent.TogglePauseResume) },
-                    onStartClick = { onIntent(TimerIntent.Start) },
+                    onTogglePauseResume = { onIntent(TimerIntent.TogglePauseResume) },
                     onResetClick = { onIntent(TimerIntent.Reset) },
                     onSkipClick = { onIntent(TimerIntent.SkipPhase) }
                 )
@@ -182,6 +192,7 @@ private fun TimerPageContent(
                     uiState = uiState,
                     onDigitClick = { digit -> onIntent(TimerIntent.EnterDigit(digit)) },
                     onBackspace = { onIntent(TimerIntent.Backspace) },
+                    onLongBackspace = { onIntent(TimerIntent.ClearInput) },
                     onStartClick = { onIntent(TimerIntent.Start) }
                 )
             }
@@ -194,6 +205,7 @@ private fun TimerSetupLayout(
     uiState: TimerUiState,
     onDigitClick: (Int) -> Unit,
     onBackspace: () -> Unit,
+    onLongBackspace: () -> Unit,
     onStartClick: () -> Unit
 ) {
     Column(
@@ -214,7 +226,8 @@ private fun TimerSetupLayout(
 
         TimerKeypad(
             onDigitClick = onDigitClick,
-            onBackspace = onBackspace
+            onBackspace = onBackspace,
+            onLongBackspace = onLongBackspace
         )
 
         StartButton(
@@ -232,40 +245,54 @@ private fun PomodoroSetupLayout(
     onStartClick: () -> Unit
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = stringResource(R.string.pomodoro_duration),
-            style = MaterialTheme.typography.headlineSmall
-        )
-        PomodoroDurationRow(
-            label = stringResource(R.string.pomodoro_focus),
-            minutes = uiState.focusDurationMinutes,
-            onDecrease = { onDurationChange(PomodoroPhase.FOCUS, -1) },
-            onIncrease = { onDurationChange(PomodoroPhase.FOCUS, 1) }
-        )
-        PomodoroDurationRow(
-            label = stringResource(R.string.pomodoro_short_break),
-            minutes = uiState.shortBreakDurationMinutes,
-            onDecrease = { onDurationChange(PomodoroPhase.SHORT_BREAK, -1) },
-            onIncrease = { onDurationChange(PomodoroPhase.SHORT_BREAK, 1) }
-        )
-        PomodoroDurationRow(
-            label = stringResource(R.string.pomodoro_long_break),
-            minutes = uiState.longBreakDurationMinutes,
-            onDecrease = { onDurationChange(PomodoroPhase.LONG_BREAK, -1) },
-            onIncrease = { onDurationChange(PomodoroPhase.LONG_BREAK, 1) }
-        )
-        PomodoroPhaseCountRow(
-            label = stringResource(R.string.pomodoro_focus_phases),
-            count = uiState.focusSessionsBeforeLongBreak,
-            onDecrease = { onFocusPhaseCountChange(-1) },
-            onIncrease = { onFocusPhaseCountChange(1) }
-        )
+        ListGroup {
+            PomodoroDurationRow(
+                label = stringResource(R.string.pomodoro_focus),
+                minutes = uiState.focusDurationMinutes,
+                onValueChange = { newValue ->
+                    onDurationChange(
+                        PomodoroPhase.FOCUS,
+                        newValue - uiState.focusDurationMinutes
+                    )
+                },
+                step = 5
+            )
+            PomodoroDurationRow(
+                label = stringResource(R.string.pomodoro_short_break),
+                minutes = uiState.shortBreakDurationMinutes,
+                onValueChange = { newValue ->
+                    onDurationChange(
+                        PomodoroPhase.SHORT_BREAK,
+                        newValue - uiState.shortBreakDurationMinutes
+                    )
+                },
+                step = 5
+            )
+            PomodoroDurationRow(
+                label = stringResource(R.string.pomodoro_long_break),
+                minutes = uiState.longBreakDurationMinutes,
+                onValueChange = { newValue ->
+                    onDurationChange(
+                        PomodoroPhase.LONG_BREAK,
+                        newValue - uiState.longBreakDurationMinutes
+                    )
+                },
+                step = 5
+            )
+            PomodoroPhaseCountRow(
+                label = stringResource(R.string.pomodoro_focus_phases),
+                count = uiState.focusSessionsBeforeLongBreak,
+                onValueChange = { newValue ->
+                    onFocusPhaseCountChange(
+                        newValue - uiState.focusSessionsBeforeLongBreak
+                    )
+                }
+            )
+        }
         Text(
             text = stringResource(
                 R.string.pomodoro_long_break_hint,
@@ -290,16 +317,16 @@ private fun StartButton(
     FilledTonalIconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(84.dp),
+        modifier = Modifier.size(96.dp),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         )
     ) {
         Icon(
-            imageVector = Icons.Outlined.PlayArrow,
+            imageVector = Icons.Filled.PlayArrow,
             contentDescription = stringResource(R.string.start),
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(36.dp)
         )
     }
 }
@@ -308,8 +335,7 @@ private fun StartButton(
 private fun TimerRunningLayout(
     uiState: TimerUiState,
     remainingMillisFlow: Flow<Long>,
-    onPauseResumeClick: () -> Unit,
-    onStartClick: () -> Unit,
+    onTogglePauseResume: () -> Unit,
     onResetClick: () -> Unit,
     onSkipClick: () -> Unit
 ) {
@@ -326,11 +352,10 @@ private fun TimerRunningLayout(
         uiState.isRunning -> stringResource(R.string.pause)
         else -> stringResource(R.string.resume)
     }
-    val onPrimaryClick = {
-        if (uiState.isFinished) onStartClick() else onPauseResumeClick()
-    }
-
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = Modifier.padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         if (uiState.mode == TimerMode.POMODORO) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -384,7 +409,7 @@ private fun TimerRunningLayout(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Button(
-                onClick = onPrimaryClick,
+                onClick = onTogglePauseResume,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(text = primaryLabel, textAlign = TextAlign.Center)
@@ -394,7 +419,7 @@ private fun TimerRunningLayout(
                 OutlinedButton(onClick = onResetClick) {
                     Text(text = stringResource(R.string.reset))
                 }
-                Button(onClick = onPrimaryClick) {
+                Button(onClick = onTogglePauseResume) {
                     Text(text = primaryLabel)
                 }
             }
