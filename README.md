@@ -72,4 +72,4 @@ bug reports are all welcome.
 
 ## License
 
-MIT License - see the [LICENSE](LICENSE) file for details.
+See the [LICENSE](LICENSE) file for details.

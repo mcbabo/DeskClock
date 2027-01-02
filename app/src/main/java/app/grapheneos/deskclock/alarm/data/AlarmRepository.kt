@@ -1,3 +1,8 @@
+/*
+ * Copyright 2027 mcbabo
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package app.grapheneos.deskclock.alarm.data
 
 import android.net.Uri
@@ -76,7 +81,8 @@ class AlarmRepository(
         alarmController.cancelInstance(alarm.id)
         alarmDao.deleteInstancesForAlarm(alarm.id)
 
-        val snoozeTimeInMillis = Instant.now().toEpochMilli() + snoozeMinutes.minutes.inWholeMilliseconds
+        val snoozeTimeInMillis =
+            Instant.now().toEpochMilli() + snoozeMinutes.minutes.inWholeMilliseconds
         val snoozeInstance = AlarmInstance(
             alarmId = alarm.id,
             timeInMillis = snoozeTimeInMillis,

@@ -1,3 +1,8 @@
+/*
+ * Copyright 2027 mcbabo
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package app.grapheneos.deskclock.timer.data
 
 import android.content.Context
@@ -234,8 +239,8 @@ class TimerRepository(
             if (!current.isRunning || current.startTime != startTime) return@update current
 
             val shouldCountFocus = current.mode == TimerMode.POMODORO &&
-                current.pomodoroPhase == PomodoroPhase.FOCUS &&
-                !current.isPomodoroPhaseCounted
+                    current.pomodoroPhase == PomodoroPhase.FOCUS &&
+                    !current.isPomodoroPhaseCounted
             val completedPomodoros = if (shouldCountFocus) {
                 (current.completedPomodoros + 1).coerceAtMost(
                     current.focusSessionsBeforeLongBreak

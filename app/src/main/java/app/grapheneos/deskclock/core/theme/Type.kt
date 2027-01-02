@@ -1,3 +1,8 @@
+/*
+ * Copyright 2027 mcbabo
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package app.grapheneos.deskclock.core.theme
 
 import androidx.compose.material3.Typography

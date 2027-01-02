@@ -1,3 +1,8 @@
+/*
+ * Copyright 2027 mcbabo
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package app.grapheneos.deskclock.core.theme.motion
 
 import androidx.compose.animation.ContentTransform
@@ -120,10 +125,10 @@ fun materialSharedAxisZOut(
 @OptIn(ExperimentalAnimationApi::class)
 fun clockDefaultTransitions(): ContentTransform {
     return materialSharedAxisXIn(initialOffsetX = { (it * INITIAL_OFFSET).toInt() }) togetherWith
-        materialSharedAxisXOut(targetOffsetX = { -(it * INITIAL_OFFSET).toInt() })
+            materialSharedAxisXOut(targetOffsetX = { -(it * INITIAL_OFFSET).toInt() })
 }
 
 fun clockPopTransitions(): ContentTransform {
     return materialSharedAxisXIn(initialOffsetX = { -(it * INITIAL_OFFSET).toInt() }) togetherWith
-        materialSharedAxisXOut(targetOffsetX = { (it * INITIAL_OFFSET).toInt() })
+            materialSharedAxisXOut(targetOffsetX = { (it * INITIAL_OFFSET).toInt() })
 }
