@@ -83,16 +83,18 @@ private fun KeypadButton(
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.size(72.dp).combinedClickable(
-            onClick = {
-                view.performHapticFeedback(hapticType)
-                onClick()
-            },
-            onLongClick = {
-                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                onLongClick()
-            }
-        )
+        modifier = Modifier
+            .size(72.dp)
+            .combinedClickable(
+                onClick = {
+                    view.performHapticFeedback(hapticType)
+                    onClick()
+                },
+                onLongClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    onLongClick()
+                }
+            )
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (text != null) {

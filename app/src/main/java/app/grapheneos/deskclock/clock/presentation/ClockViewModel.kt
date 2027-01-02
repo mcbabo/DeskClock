@@ -63,7 +63,7 @@ class ClockViewModel(private val clockRepository: ClockRepository) : ViewModel()
         } else {
             allZones.filter {
                 it.id.contains(internal.searchQuery, ignoreCase = true) ||
-                    it.id.replace('_', ' ').contains(internal.searchQuery, ignoreCase = true)
+                        it.id.replace('_', ' ').contains(internal.searchQuery, ignoreCase = true)
             }
         }.groupBy { it.id.substringAfter('/').first().uppercaseChar() }
             .toSortedMap()

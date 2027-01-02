@@ -175,7 +175,10 @@ class TimerService : BaseAlertService(Constants.Timer.PM_TAG) {
         return NotificationCompat.Action(
             icon,
             title,
-            Intents.Timer.createTimerReceiverPendingIntent(this, Constants.Timer.ACTION_PAUSE_RESUME)
+            Intents.Timer.createTimerReceiverPendingIntent(
+                this,
+                Constants.Timer.ACTION_PAUSE_RESUME
+            )
         )
     }
 
